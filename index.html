@@ -1746,7 +1746,7 @@ const parkH=(()=>{const b=blocks[PARK_BLOCK],cx=b[0]*PX,cz=b[1]*PZ,g=new THREE.G
   g.add(part(new THREE.CylinderGeometry(.25,.35,1.6,12),stone,0,1.6,0));g.add(part(new THREE.CylinderGeometry(.9,.6,.25,20),stone,0,2.45,0));
   const spray=part(new THREE.ConeGeometry(.7,1.6,16,1,true),new THREE.MeshStandardMaterial({color:'#bfe9ff',transparent:true,opacity:.55,roughness:.1,side:THREE.DoubleSide}),0,3.3,0);spray.rotation.x=Math.PI;g.add(spray);
   parkAnim.push(t=>{const s=1+Math.sin(t*6)*.08;spray.scale.set(s,1+Math.sin(t*4)*.15,s)});
-  if(WINTER){spray.visible=false;const ice=part(new THREE.CylinderGeometry(1.96,1.96,.12,28),M('#e6f6ff',{roughness:.05,metalness:.3}),0,1.0,0);g.add(ice);const yt=HOUSE.xmastree.make();yt.position.set(0,.4,0);yt.scale.setScalar(1.25);g.add(yt);
+  if(WINTER){spray.visible=false;const ice=part(new THREE.CylinderGeometry(1.96,1.96,.12,28),M('#e6f6ff',{roughness:.05,metalness:.3}),0,1.0,0);g.add(ice);const yt=HOUSE.xmastree.make();yt.position.set(0,.9,0);yt.scale.setScalar(2.6);g.add(yt);window.__NYTREE=yt;
     for(const[x,z,ry]of[[-10.5,-.2,.6],[10.6,2.0,-.5],[-6.5,4.6,2.8]]){const sm=HOUSE.snowman.make();sm.scale.setScalar(.32);sm.position.set(x,.36,z);sm.rotation.y=ry;g.add(sm)}}
   // benches facing fountain
   const bench=(x,z,ry)=>{const bg=new THREE.Group();bg.position.set(x,.36,z);bg.rotation.y=ry;g.add(bg);
@@ -2311,6 +2311,24 @@ window.__G={VIPQ,THREE,HOUSE,scene,houses,buildHouse,nextSlot,RESIDENTS,player,c
 // ---------- loop ----------
 let cullT=0;const clock=new THREE.Clock(),v=new THREE.Vector3();let driving=null,nearCar=null,lookH=2,walkT=0,camT=new THREE.Vector3().copy(player.position);
 const spinners=[];const blinkers=[];scene.traverse(o=>{if(o.userData.spin)spinners.push(o);if(o.userData.blink)blinkers.push(o)});
+// ---------- НОВЫЙ ГОД: главная ёлка + огни на домах ----------
+const NY_LIGHTS=[/*ники жителей, написавших 🎄 в комментариях*/];
+(()=>{const q=new URLSearchParams(location.search),demo=q.has('nydemo'),yt=window.__NYTREE;if(!WINTER||!yt)return;
+  const cols=['#ff3b5c','#ffd84a','#3fb8ff','#3fe08a','#ff8a2a','#c86bff'];const mats=cols.map(c=>M(c,{emissive:c,emissiveIntensity:2}));const bg=new THREE.SphereGeometry(.09,8,6);
+  // гирлянда-спираль на главной ёлке
+  const tb=[];for(let i=0;i<160;i++){const u=i/160,y=.6+u*8.2,r=(1-u)*2.9+.15,a=u*Math.PI*14;const b=new THREE.Mesh(bg,mats[i%6]);b.scale.setScalar(1.6);b.position.set(Math.cos(a)*r,y,Math.sin(a)*r);yt.add(b);tb.push(b)}
+  const star=new THREE.Mesh(new THREE.OctahedronGeometry(.9,0),M('#ffd84a',{emissive:'#ffc000',emissiveIntensity:2.5,metalness:.6,roughness:.2}));star.position.y=10.2;yt.add(star);
+  const glow=new THREE.PointLight('#ffcf6a',40,60,1.6);glow.position.set(0,6,0);yt.add(glow);
+  // VIP-ёлка у Золотого квартала
+  const vt=HOUSE.xmastree.make();vt.position.set(-PX/2,.3,6*PZ+PZ/2);vt.scale.setScalar(1.3);scene.add(vt);window.__VIPTREE=vt;
+  const gmat=M('#f2b417',{emissive:'#ffb000',emissiveIntensity:2.2,metalness:.6,roughness:.25});const vb=[];
+  for(let i=0;i<90;i++){const u=i/90,a=u*Math.PI*12;const b=new THREE.Mesh(bg,i%3?gmat:mats[i%6]);b.scale.setScalar(1.8);b.position.set(Math.cos(a)*((1-u)*2.9+.15),.6+u*8.2,Math.sin(a)*((1-u)*2.9+.15));vt.add(b);vb.push(b)}
+  const vstar=star.clone();vt.add(vstar);
+  // огни на домах: жители из NY_LIGHTS (в демо-режиме — все)
+  const lit=houses.filter(h=>!h.pub&&(demo||NY_LIGHTS.includes(h.nick)));const hb=[];
+  for(const h of lit){const n=14,y=Math.max(2,h.top-1.2),r=(h.r||2.5)*.95;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;const b=new THREE.Mesh(bg,mats[(i+hb.length)%6]);b.position.set(h.L.x+Math.cos(a)*r,y+Math.sin(i*1.7)*.15,h.L.z+Math.sin(a)*r);scene.add(b);hb.push(b)}}
+  parkAnim.push(t=>{const ph=Math.floor(t*3);star.rotation.y=t*1.2;vstar.rotation.y=-t*1.2;vb.forEach((x,i)=>x.visible=((i+ph)%2)===0||i%4===0);
+    tb.forEach((b,i)=>b.visible=((i+ph)%3)!==0);hb.forEach((b,i)=>b.visible=((i+ph)%2)===0||i%3===0);})})();
 function frame(){if(window.__gameOn){clock.getDelta();requestAnimationFrame(frame);return}const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   for(const o of spinners){o.rotation.y=t*1.5;o.position.y=6.6+Math.sin(t*2)*.25}
   for(const o of blinkers)o.material.emissiveIntensity=(Math.sin(t*4)>0)?2.4:.2;
